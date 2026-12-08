@@ -1,0 +1,149 @@
+import { SHEET_URL } from "./config.js";
+import { loadAll } from "./data.js";
+
+document.getElementById("sheet-link").href = SHEET_URL;
+
+// Draws the whole page from the Sheet's five tabs (D.updates, D.questions,
+// D.dates, D.baseline, D.watch), each an array of rows keyed by header text.
+function init(D) {
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const pd = iso => { const [y,m,d] = iso.split("-").map(Number); return new Date(y, m-1, d); };
+const fmt = (iso, o = {month:"short", day:"numeric", year:"numeric"}) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? pd(iso).toLocaleDateString("en-US", o) : esc(iso);
+const now = new Date();
+const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+const daysTo = iso => Math.round((pd(iso) - pd(today)) / 864e5);
+const links = (label = "", urls = "") => {
+  const us = urls.split(/\s*;\s*/).filter(u => /^https?:/.test(u)), ls = label.split(/\s*;\s*/).filter(Boolean);
+  if (!us.length) return ls.map(esc).join(", ");
+  return us.map((u, i) => `<a href="${esc(u)}">${esc(ls[i] || new URL(u).hostname.replace(/^www\./, ""))}</a>`).join(", ");
+};
+const qStatus = name => (D.questions.find(q => q["Open question"] === name) || {})["Status"] || "Open";
+
+// header: finding, figures, route
+const funded = qStatus("Funding amount") === "Answered";
+const office = qStatus("Which HUD office runs it") === "Answered";
+document.getElementById("lede").textContent = funded
+  ? "Congress has appropriated money for the pilot. Watch for HUD's funding notice and application deadline."
+  : "The pilot became law on July 11, 2026. HUD can't launch it until Congress appropriates money, and full-year FY27 HUD funding still isn't settled.";
+
+const updates = [...D.updates].sort((a, b) => b["Date"].localeCompare(a["Date"]));
+const nextDate = [...D.dates].filter(r => r["Date"] && r["Date"] >= today).sort((a, b) => a["Date"].localeCompare(b["Date"]))[0];
+const openN = D.questions.filter(q => q["Status"] !== "Answered").length;
+const dn = nextDate ? daysTo(nextDate["Date"]) : null;
+const upcoming = [...D.dates].filter(r => r["Date"] && r["Date"] >= today).sort((a, b) => a["Date"].localeCompare(b["Date"])).slice(0, 3);
+const when = iso => { const n = daysTo(iso); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : n <= 90 ? `In ${n} days` : String(pd(iso).getFullYear()); };
+document.getElementById("figs").innerHTML = `<p class="figs-h">Upcoming Key Dates</p>
+  <div class="figrow">${upcoming.map((r, i) => `<div class="fig ${i === 0 ? "alert" : ""}"><b>${fmt(r["Date"], {month:"short", day:"numeric"})}</b><span title="${esc(r["Event"])}">${when(r["Date"])}: ${esc(r["Event"])}</span></div>`).join("") || `<div class="fig"><span>No upcoming dates</span></div>`}</div>`;
+
+const stops = [
+  {t:"Law signed", d:"July 11, 2026 (P.L. 119-101)", done:true},
+  {t:"Congress funds it", d:funded ? "Appropriated" : "Not yet. FY27 HUD runs on stopgaps", done:funded},
+  {t:"HUD names an office", d:office ? "Assigned" : "Not announced", done:office},
+  {t:"Funding notice (NOFO)", d:"States and local governments apply", done:false},
+  {t:"2 to 10 grantees picked", d:"At most one per State, each year", done:false},
+  {t:"Pilot ends", d:"October 1, 2031", done:false},
+];
+const cur = stops.findIndex(s => !s.done);
+const route = document.getElementById("route");
+route.innerHTML = `<span class="done-line"></span>` + stops.map((s, i) => `
+  <li class="stop ${s.done ? "done" : ""} ${i === cur ? "now" : ""}"><span class="dot"></span>
+    <h3>${s.t}</h3><p>${s.d}</p>${i === cur ? `<span class="here">The pilot is here</span>` : ""}</li>`).join("");
+const sizeLine = () => { const el = route.querySelectorAll(".stop")[cur]; route.querySelector(".done-line").style.width = el ? el.offsetLeft + "px" : "0"; };
+const ro = new ResizeObserver(sizeLine); ro.observe(route);
+
+// views
+const F = {pri:"", level:"", cat:"", q:""};
+const uniq = k => [...new Set(D.updates.map(r => r[k]).filter(Boolean))].sort();
+const opt = (k, key) => `<option value="">All</option>` + uniq(k).map(v => `<option ${F[key] === v ? "selected" : ""}>${esc(v)}</option>`).join("");
+
+function vUpdates() {
+  const q = F.q.toLowerCase();
+  const rows = updates.filter(r => (!F.pri || r["Priority"] === F.pri) && (!F.level || r["Level"] === F.level) && (!F.cat || r["Category"] === F.cat) && (!q || Object.values(r).join(" ").toLowerCase().includes(q)));
+  return `<div class="tools">
+    <div class="seg" role="group" aria-label="Priority">${["", "Act", "Watch", "FYI"].map(p => `<button type="button" data-pri="${p}" aria-pressed="${F.pri === p}">${p || "All"}</button>`).join("")}</div>
+    <label class="f">Level<select id="f-level" data-k="level">${opt("Level", "level")}</select></label>
+    <label class="f">Category<select id="f-cat" data-k="cat">${opt("Category", "cat")}</select></label>
+    <label class="f grow">Search<input id="f-q" type="search" data-k="q" value="${esc(F.q)}" placeholder="NOFO, Pennsylvania, CR"></label>
+  </div>
+  <p class="count">${rows.length} of ${updates.length} updates. <b>Act</b> means a funding notice, deadline, comment period or funding figure that needs a response.</p>
+  <ol class="list">${rows.map(r => `<li class="item">
+    <div class="when">${fmt(r["Date"], {month:"short", day:"numeric"})}<small>${pd(r["Date"]).getFullYear()}</small></div>
+    <div>
+      <div class="tags"><span class="pri pri-${r["Priority"].toLowerCase()}">${esc(r["Priority"])}</span><span>${esc(r["Level"])}</span><span>${esc(r["Category"])}</span></div>
+      <p>${esc(r["Update"])}</p>
+      ${r["Why it matters for practitioners"] ? `<p class="why"><b>For practitioners:</b> ${esc(r["Why it matters for practitioners"])}</p>` : ""}
+      <p class="meta">Source: ${links(r["Source"], r["Source URL"])}${r["Open question affected"] ? ` · Affects: ${esc(r["Open question affected"])}` : ""}</p>
+    </div></li>`).join("") || `<li class="item"><div></div><p>No updates match these filters.</p></li>`}</ol>`;
+}
+
+function vDates() {
+  const rows = [...D.dates].sort((a, b) => !a["Date"] ? 1 : !b["Date"] ? -1 : a["Date"].localeCompare(b["Date"]));
+  return `${nextDate ? `<p class="next"><b>Next: ${fmt(nextDate["Date"])}</b>, ${esc(nextDate["Event"])}</p>` : ""}
+  <ol class="list">${rows.map(r => {
+    const past = r["Date"] && r["Date"] < today;
+    const st = r["Status"] || "";
+    return `<li class="item ${past ? "past" : ""}">
+      <div class="when">${r["Date"] ? fmt(r["Date"], {month:"short", day:"numeric"}) : "Not set"}<small>${r["Date"] ? pd(r["Date"]).getFullYear() : ""}</small></div>
+      <div><span class="ev">${esc(r["Event"])}</span><span class="state ${st === "Upcoming" ? "up" : st === "TBD" ? "tbd" : ""}">${esc(st)}</span>
+      ${r["Source"] ? `<p class="meta">Source: ${links(r["Source"], r["Source URL"])}</p>` : ""}</div></li>`;
+  }).join("")}</ol>`;
+}
+
+function vQuestions() {
+  const qs = D.questions;
+  const c = s => qs.filter(q => q["Status"] === s).length;
+  return `<p class="intro">What nonprofit repair providers and their state and local partners still need to know, with the best current answer. ${c("Open")} open, ${c("Partial")} partly answered, ${c("Answered")} answered.</p>
+  <div class="tally">${qs.map(q => `<i class="${q["Status"].toLowerCase()}" title="${esc(q["Open question"])}"></i>`).join("")}</div>
+  <div class="qs">${qs.map(q => `<article class="q">
+    <span class="qstat ${q["Status"].toLowerCase()}">${esc(q["Status"])}</span> <span class="meta">· updated ${fmt(q["Last updated"], {month:"short", day:"numeric"})}</span>
+    <h3>${esc(q["Open question"])}</h3><p>${esc(q["Current answer"])}</p>
+    ${q["Source"] || q["Source URL"] ? `<p class="meta">Source: ${links(q["Source"], q["Source URL"])}</p>` : ""}</article>`).join("")}</div>`;
+}
+
+const vLaw = () => `<p class="intro">Plain-language summary of Sec. 202 as enacted, codified at 42 U.S.C. 19502.</p>
+  <dl class="law">${D.baseline.map(r => `<dt>${esc(r["Topic"])}</dt><dd>${esc(r["What Sec. 202 says"])}<span>${esc(r["Citation"])}</span></dd>`).join("")}</dl>`;
+
+const vWatch = () => `<p class="intro">Where the daily check looks for news.</p>
+  <ul class="list watch">${D.watch.map(r => `<li><b>${esc(r["Source"])}</b><span>${esc(r["What to watch"])}</span>${links(r["Link"], r["Source URL"])}</li>`).join("")}</ul>`;
+
+const V = {updates:vUpdates, dates:vDates, questions:vQuestions, law:vLaw, watch:vWatch};
+const app = document.getElementById("app");
+const tab = () => V[location.hash.slice(1)] ? location.hash.slice(1) : "updates";
+function render() {
+  const t = tab();
+  document.querySelectorAll("nav a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + t ? "page" : "false"));
+  app.innerHTML = V[t]();
+}
+app.addEventListener("click", e => { const b = e.target.closest("[data-pri]"); if (b) { F.pri = b.dataset.pri; render(); } });
+app.addEventListener("input", e => {
+  const k = e.target.dataset.k; if (!k) return;
+  F[k] = e.target.value; const pos = e.target.selectionStart; render();
+  if (k === "q") { const i = document.getElementById("f-q"); i.focus(); i.setSelectionRange(pos, pos); }
+});
+addEventListener("hashchange", render);
+render(); sizeLine();
+}
+
+async function start() {
+  const app = document.getElementById("app");
+  const lede = document.getElementById("lede");
+  app.innerHTML = `<p class="loading">Loading the latest updates&hellip;</p>`;
+  lede.textContent = "Loading the latest updates…";
+  try {
+    const { data, stale } = await loadAll();
+    init(data);
+    if (stale) {
+      const s = document.getElementById("status");
+      const when = new Date(data.fetchedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+      s.textContent = `Showing a saved copy from ${when}. The live Sheet couldn't be reached.`;
+      s.hidden = false;
+    }
+  } catch (err) {
+    console.error(err);
+    lede.textContent = "";
+    app.innerHTML = `<p class="error">The tracker couldn't load right now. <a href="${SHEET_URL}" target="_blank" rel="noopener">Open the Google Sheet</a> instead, or try again later.</p>`;
+  }
+}
+
+start();
