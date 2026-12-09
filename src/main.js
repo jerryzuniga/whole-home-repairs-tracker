@@ -104,10 +104,17 @@ function vQuestions() {
 const vLaw = () => `<p class="intro">Plain-language summary of Sec. 202 as enacted, codified at 42 U.S.C. 19502.</p>
   <dl class="law">${D.baseline.map(r => `<dt>${esc(r["Topic"])}</dt><dd>${esc(r["What Sec. 202 says"])}<span>${esc(r["Citation"])}</span></dd>`).join("")}</dl>`;
 
+const vReadiness = () => `<p class="intro">What nonprofit repair providers, intermediaries and statewide networks, and the State and local governments that would apply can have ready before HUD issues a funding notice. Each step follows what the law requires and will change once HUD publishes guidance.</p>
+<ol class="steps">${(D.readiness || []).map(r => `<li class="step"><div>
+<h3>${esc(r["Step"])}</h3>
+<div class="cols"><div><h4>What Sec. 202 says</h4><p>${esc(r["What Sec. 202 says"])}</p></div>
+<div class="ready"><h4>What to have ready</h4><p>${esc(r["What to have ready"])}</p></div></div>
+${r["Source"] || r["Source URL"] ? `<p class="meta">Source: ${links(r["Source"], r["Source URL"])}</p>` : ""}</div></li>`).join("")}</ol>`;
+
 const vWatch = () => `<p class="intro">Where the daily check looks for news.</p>
   <ul class="list watch">${D.watch.map(r => `<li><b>${esc(r["Source"])}</b><span>${esc(r["What to watch"])}</span>${links(r["Link"], r["Source URL"])}</li>`).join("")}</ul>`;
 
-const V = {updates:vUpdates, dates:vDates, questions:vQuestions, law:vLaw, watch:vWatch};
+const V = {updates:vUpdates, dates:vDates, questions:vQuestions, readiness:vReadiness, law:vLaw, watch:vWatch};
 const app = document.getElementById("app");
 const tab = () => V[location.hash.slice(1)] ? location.hash.slice(1) : "updates";
 function render() {
