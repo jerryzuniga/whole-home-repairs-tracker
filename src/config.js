@@ -12,4 +12,9 @@ export const TABS = {
   baseline: "Baseline",
   watch: "Watch List",
   readiness: "Readiness",
+  status: "Status",
 };
+
+// Tabs the page can do without: if one can't be read, its section is left
+// empty instead of the whole page falling back to a saved copy.
+export const OPTIONAL_TABS = ["readiness", "status"];
