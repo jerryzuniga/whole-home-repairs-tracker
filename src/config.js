@@ -11,4 +11,5 @@ export const TABS = {
   dates: "Key Dates",
   baseline: "Baseline",
   watch: "Watch List",
+  readiness: "Readiness",
 };
