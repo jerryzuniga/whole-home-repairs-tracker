@@ -1,4 +1,4 @@
-import { SHEET_ID, TABS } from "./config.js";
+import { SHEET_ID, TABS, OPTIONAL_TABS } from "./config.js";
 
 const CACHE_KEY = "sec202-tracker-cache-v1";
 
@@ -71,6 +71,19 @@ async function fetchTab(tabName) {
   return toRecords(parseCsv(text));
 }
 
+// An optional tab that fails to load comes back empty rather than failing the page.
+async function fetchEntry(key, name) {
+  try {
+    return [key, await fetchTab(name)];
+  } catch (error) {
+    if (OPTIONAL_TABS.includes(key)) {
+      console.warn(error);
+      return [key, []];
+    }
+    throw error;
+  }
+}
+
 function readCache() {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
@@ -92,9 +105,7 @@ function writeCache(data) {
 // and marks it stale so the page can say so.
 export async function loadAll() {
   try {
-    const entries = await Promise.all(
-      Object.entries(TABS).map(async ([key, name]) => [key, await fetchTab(name)])
-    );
+    const entries = await Promise.all(Object.entries(TABS).map(([key, name]) => fetchEntry(key, name)));
     const data = { ...Object.fromEntries(entries), fetchedAt: new Date().toISOString() };
     writeCache(data);
     return { data, stale: false, error: null };
