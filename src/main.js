@@ -26,6 +26,7 @@ const GLOSSARY = [
 
 // Draws the whole page from the Sheet's tabs (D.updates, D.questions, D.dates,
 // D.readiness, D.baseline, D.watch, D.status), each an array of rows keyed by header text.
+// Main tabs: Updates, Key dates, Questions & readiness (two sub-tabs), Reference (three sub-tabs).
 function init(D) {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const isIso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
@@ -72,7 +73,7 @@ function init(D) {
   const nextDate = upcoming[0];
   const when = iso => { const n = daysTo(iso); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : n <= 90 ? `In ${n} days` : String(pd(iso).getFullYear()); };
   document.getElementById("figs").innerHTML = `<p class="figs-h">Upcoming Key Dates</p>
-    <div class="figrow">${upcoming.slice(0, 3).map((r, i) => `<div class="fig ${i === 0 ? "alert" : ""}"><b>${fmt(r["Date"], {month:"short", day:"numeric"})}</b><span title="${esc(r["Event"])}">${when(r["Date"])}: ${esc(r["Event"])}</span></div>`).join("") || `<div class="fig"><span>No upcoming dates</span></div>`}</div>`;
+    <div class="figrow">${upcoming.slice(0, 3).map((r, i) => `<a class="fig ${i === 0 ? "alert" : ""}" href="#dates" data-date="${esc(r["Date"])}" title="${esc(r["Event"])}"><b>${fmt(r["Date"], {month:"short", day:"numeric"})}</b><span>${when(r["Date"])}: ${esc(r["Event"])}</span></a>`).join("") || `<div class="fig"><span>No upcoming dates</span></div>`}</div>`;
 
   const stops = [
     {t:"Law signed", d:"July 11, 2026 (P.L. 119-101)", done:true},
@@ -115,7 +116,7 @@ function init(D) {
         <div class="tags">${isNew(r) ? `<span class="new">New</span>` : ""}<span class="pri pri-${esc(r["Priority"].toLowerCase())}">${esc(r["Priority"])}</span><span>${esc(r["Level"])}</span><span>${esc(r["Category"])}</span></div>
         <p>${ab(r["Update"])}</p>
         ${why ? `<p class="why"><b>For practitioners:</b> ${ab(why)}</p>` : ""}
-        <p class="meta">Source: ${links(r["Source"], r["Source URL"])}${r["Open question affected"] ? ` · Affects: ${esc(r["Open question affected"])}` : ""}${steps.length ? ` · Readiness: ${stepLinks(steps)}` : ""}</p>
+        <p class="meta">Source: ${links(r["Source"], r["Source URL"])}${r["Open question affected"] ? ` · Affects: <a href="#questions">${esc(r["Open question affected"])}</a>` : ""}${steps.length ? ` · Readiness: ${stepLinks(steps)}` : ""}</p>
       </div></li>`;
     }).join("") || `<li class="item"><div></div><p>No updates match these filters.</p></li>`}</ol>`;
   }
@@ -126,7 +127,7 @@ function init(D) {
     <ol class="list">${rows.map(r => {
       const past = r["Date"] && r["Date"] < today;
       const st = r["Status"] || "";
-      return `<li class="item ${past ? "past" : ""}">
+      return `<li class="item ${past ? "past" : ""}"${isIso(r["Date"]) ? ` id="date-${r["Date"]}"` : ""}>
         <div class="when">${r["Date"] ? fmt(r["Date"], {month:"short", day:"numeric"}) : "Not set"}<small>${isIso(r["Date"]) ? pd(r["Date"]).getFullYear() : ""}</small></div>
         <div><span class="ev">${ab(r["Event"])}</span><span class="state ${st === "Upcoming" ? "up" : st === "TBD" ? "tbd" : ""}">${esc(st)}</span>
         ${r["Source"] ? `<p class="meta">Source: ${links(r["Source"], r["Source URL"])}</p>` : ""}</div></li>`;
@@ -160,27 +161,46 @@ function init(D) {
     }).join("")}</ol>`;
   }
 
-  const vReference = () => `<div class="ref">
-    <h2>What the law says</h2>
-    <p class="intro">Plain-language summary of Sec. 202 as enacted, codified at 42 U.S.C. 19502.</p>
-    <dl class="law">${D.baseline.map(r => `<dt>${esc(r["Topic"])}</dt><dd>${ab(r["What Sec. 202 says"])}<span>${esc(r["Citation"])}</span></dd>`).join("")}</dl>
-    <h2>Abbreviations</h2>
-    <dl class="law">${GLOSSARY.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl>
-    <h2>Where this tracker looks for news</h2>
-    <p class="intro">A daily check searches these sources and updates the Sheet. ${checkedLine}</p>
-    <ul class="list watch">${D.watch.map(r => `<li><b>${esc(r["Source"])}</b><span>${esc(r["What to watch"])}</span>${links(r["Link"], r["Source URL"])}</li>`).join("")}</ul>
-  </div>`;
+  const vLaw = () => `<p class="intro">Plain-language summary of Sec. 202 as enacted, codified at 42 U.S.C. 19502.</p>
+    <dl class="law">${D.baseline.map(r => `<dt>${esc(r["Topic"])}</dt><dd>${ab(r["What Sec. 202 says"])}<span>${esc(r["Citation"])}</span></dd>`).join("")}</dl>`;
 
-  const V = {updates:vUpdates, dates:vDates, questions:vQuestions, readiness:vReadiness, reference:vReference};
-  // Older links to the separate law and watch list sections open Reference.
-  const ALIAS = {law:"reference", watch:"reference"};
+  const vTerms = () => `<p class="intro">Abbreviations used in this tracker. Underlined ones also show their meaning when you hover over them.</p>
+    <dl class="law">${GLOSSARY.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl>`;
+
+  const vSources = () => `<p class="intro">A daily check searches these sources and updates the Sheet. ${checkedLine}</p>
+    <ul class="list watch">${D.watch.map(r => `<li><b>${esc(r["Source"])}</b><span>${esc(r["What to watch"])}</span>${links(r["Link"], r["Source URL"])}</li>`).join("")}</ul>`;
+
+  const V = {updates:vUpdates, dates:vDates, questions:vQuestions, readiness:vReadiness, law:vLaw, terms:vTerms, sources:vSources};
+  // Main tabs and the sub-tabs inside them. Each sub-tab has its own #name, so links and bookmarks still work.
+  const GROUPS = {
+    updates: [["updates", "Updates"]],
+    dates: [["dates", "Key dates"]],
+    prepare: [["questions", "Open questions"], ["readiness", "Readiness checklist", "Readiness"]],
+    reference: [["law", "What the law says", "The law"], ["terms", "Abbreviations"], ["sources", "Sources we watch", "Sources"]],
+  };
+  const ALIAS = {prepare:"questions", reference:"law", watch:"sources", glossary:"terms"};
+  const groupOf = t => Object.keys(GROUPS).find(g => GROUPS[g].some(([k]) => k === t));
   const app = document.getElementById("app");
   const tab = () => { const h = location.hash.slice(1); return V[h] ? h : ALIAS[h] || "updates"; };
+  const subnav = (g, t) => GROUPS[g].length < 2 ? "" : `<div class="subnav" role="navigation" aria-label="Sections in this tab">${GROUPS[g].map(([k, label, short]) => `<a href="#${k}" aria-current="${k === t ? "page" : "false"}">${short ? `<span class="full">${label}</span><span class="short">${short}</span>` : label}</a>`).join("")}</div>`;
+  let focusDate = null;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function render() {
-    const t = tab();
-    document.querySelectorAll("nav a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + t ? "page" : "false"));
-    app.innerHTML = V[t]();
+    const t = tab(), g = groupOf(t);
+    document.querySelectorAll("nav a[data-tab]").forEach(a => a.setAttribute("aria-current", a.dataset.tab === g ? "page" : "false"));
+    app.innerHTML = subnav(g, t) + V[t]();
+    if (t === "dates" && focusDate) {
+      const el = document.getElementById("date-" + focusDate);
+      if (el) { el.classList.add("hl"); el.scrollIntoView({block:"center", behavior: reduce ? "auto" : "smooth"}); }
+      focusDate = null;
+    }
   }
+  // The hero's key dates open the Key dates tab and highlight that date.
+  document.getElementById("figs").addEventListener("click", e => {
+    const a = e.target.closest("a[data-date]"); if (!a) return;
+    focusDate = a.dataset.date;
+    if (location.hash === "#dates") { e.preventDefault(); render(); }
+  });
   app.addEventListener("click", e => { const b = e.target.closest("[data-pri]"); if (b) { F.pri = b.dataset.pri; render(); } });
   app.addEventListener("input", e => {
     const k = e.target.dataset.k; if (!k) return;
