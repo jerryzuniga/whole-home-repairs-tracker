@@ -26,7 +26,7 @@ const GLOSSARY = [
 
 // Draws the whole page from the Sheet's tabs (D.updates, D.questions, D.dates,
 // D.readiness, D.baseline, D.watch, D.status), each an array of rows keyed by header text.
-// Main tabs: Updates, Key dates, Questions & readiness (two sub-tabs), Reference (three sub-tabs).
+// Main tabs: Updates, Plan ahead (two sub-tabs), Reference (four sub-tabs, starting with Key dates).
 function init(D) {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const isIso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
@@ -174,11 +174,10 @@ function init(D) {
   // Main tabs and the sub-tabs inside them. Each sub-tab has its own #name, so links and bookmarks still work.
   const GROUPS = {
     updates: [["updates", "Updates"]],
-    dates: [["dates", "Key dates"]],
     prepare: [["questions", "Open questions"], ["readiness", "Readiness checklist", "Readiness"]],
-    reference: [["law", "What the law says", "The law"], ["terms", "Abbreviations"], ["sources", "Sources we watch", "Sources"]],
+    reference: [["dates", "Key dates", "Dates"], ["law", "What the law says", "The law"], ["terms", "Abbreviations", "Terms"], ["sources", "Sources we watch", "Sources"]],
   };
-  const ALIAS = {prepare:"questions", reference:"law", watch:"sources", glossary:"terms"};
+  const ALIAS = {prepare:"questions", plan:"questions", reference:"dates", watch:"sources", glossary:"terms"};
   const groupOf = t => Object.keys(GROUPS).find(g => GROUPS[g].some(([k]) => k === t));
   const app = document.getElementById("app");
   const tab = () => { const h = location.hash.slice(1); return V[h] ? h : ALIAS[h] || "updates"; };
