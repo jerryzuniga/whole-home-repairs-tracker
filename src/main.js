@@ -64,6 +64,7 @@ function init(D) {
   // header: finding, figures, route
   const funded = qStatus("Funding amount") === "Answered";
   const office = qStatus("Which HUD office runs it") === "Answered";
+  const guidance = qStatus("Application and award criteria") === "Answered";
   // Fixed wording (no Sheet text), so innerHTML is safe here; the links point into the tracker.
   document.getElementById("lede").innerHTML = funded
     ? `Congress has funded the pilot. HUD's funding notice will open applications to States and local governments, with nonprofit repair providers taking part as their subrecipients. This tracker <a href="#updates">checks daily for the notice and its deadlines</a> and lists <a href="#readiness">what you can prepare now</a>.`
@@ -79,7 +80,7 @@ function init(D) {
   const stops = [
     {t:"Law signed", d:"July 11, 2026 (P.L. 119-101)", done:true},
     {t:"Congress funds it", d:funded ? "Appropriated" : "Not yet. FY27 HUD runs on stopgaps", done:funded},
-    {t:"HUD names an office", d:office ? "Assigned" : "Not announced", done:office},
+    {t:"HUD sets up the program", d:!office ? "Names an office and writes guidance. Not announced yet." : guidance ? "Office named and guidance published" : "Office named; guidance not yet published", done:office},
     {t:"Funding notice (NOFO)", d:"States and local governments apply", done:false},
     {t:"2 to 10 grantees picked", d:"At most one per State, each year", done:false},
     {t:"Pilot ends", d:"October 1, 2031", done:false},
