@@ -131,6 +131,7 @@ function init(D) {
       return `<li class="item ${past ? "past" : ""}"${isIso(r["Date"]) ? ` id="date-${r["Date"]}"` : ""}>
         <div class="when">${r["Date"] ? fmt(r["Date"], {month:"short", day:"numeric"}) : "Not set"}<small>${isIso(r["Date"]) ? pd(r["Date"]).getFullYear() : ""}</small></div>
         <div><span class="ev">${ab(r["Event"])}</span><span class="state ${st === "Upcoming" ? "up" : st === "TBD" ? "tbd" : ""}">${esc(st)}</span>
+        ${r["Why it matters for practitioners"] ? `<p class="why"><b>For practitioners:</b> ${ab(r["Why it matters for practitioners"])}</p>` : ""}
         ${r["Source"] ? `<p class="meta">Source: ${links(r["Source"], r["Source URL"])}</p>` : ""}</div></li>`;
     }).join("")}</ol>`;
   }
