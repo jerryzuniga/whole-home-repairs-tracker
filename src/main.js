@@ -64,9 +64,10 @@ function init(D) {
   // header: finding, figures, route
   const funded = qStatus("Funding amount") === "Answered";
   const office = qStatus("Which HUD office runs it") === "Answered";
-  document.getElementById("lede").textContent = funded
-    ? "Congress has appropriated money for the pilot. Watch for HUD's funding notice and application deadline."
-    : "The pilot became law on July 11, 2026. HUD can't launch it until Congress appropriates money, and full-year FY27 HUD funding still isn't settled.";
+  // Fixed wording (no Sheet text), so innerHTML is safe here; the links point into the tracker.
+  document.getElementById("lede").innerHTML = funded
+    ? `Congress has funded the pilot. HUD's funding notice will open applications to States and local governments, with nonprofit repair providers taking part as their subrecipients. This tracker <a href="#updates">checks daily for the notice and its deadlines</a> and lists <a href="#readiness">what you can prepare now</a>.`
+    : `Nothing to apply for yet. Congress created the pilot on July 11, 2026 but hasn't funded it. Once it does, HUD can invite States and local governments to apply, with nonprofit repair providers taking part as their subrecipients. This tracker <a href="#updates">checks daily for that funding</a> and lists <a href="#readiness">what you can prepare now</a>.`;
 
   const updates = [...D.updates].sort((a, b) => b["Date"].localeCompare(a["Date"]));
   const upcoming = [...D.dates].filter(r => r["Date"] && r["Date"] >= today).sort((a, b) => a["Date"].localeCompare(b["Date"]));
