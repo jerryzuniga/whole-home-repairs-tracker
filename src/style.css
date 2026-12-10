@@ -114,3 +114,16 @@ abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:he
 .rel ul{list-style:none;margin:4px 0 0;padding:0}
 .rel li{padding:6px 0;border-top:1px solid var(--rule);color:var(--muted)}
 .rel li b{color:var(--ink);font-weight:600;margin-right:6px;white-space:nowrap}
+nav a{flex:none}
+nav .short,.subnav .short{display:none}
+.figrow .fig span{overflow-wrap:break-word;hyphens:auto}
+.subnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.subnav a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--rule);border-radius:999px;background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.subnav a:hover{border-color:var(--teal)}
+.subnav a[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.subnav a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+a.fig{display:block;color:inherit;text-decoration:none}
+a.fig:hover b,a.fig:focus-visible b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+a.fig:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.item.hl{background:var(--paper);box-shadow:inset 4px 0 0 var(--claret);padding-inline:14px}
+@media(max-width:600px){nav .full,.subnav .full{display:none}nav .short,.subnav .short{display:inline}nav .inner{gap:3px;padding-top:10px}nav a{padding:9px 11px 10px;font-size:14px}nav a[aria-current=page]{padding-top:12px}.subnav{gap:6px}.subnav a{font-size:14px;padding:6px 12px}}
