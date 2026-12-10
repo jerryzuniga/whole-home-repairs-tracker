@@ -176,10 +176,10 @@ function init(D) {
   // Main tabs and the sub-tabs inside them. Each sub-tab has its own #name, so links and bookmarks still work.
   const GROUPS = {
     updates: [["updates", "Updates"]],
-    prepare: [["questions", "Open questions"], ["readiness", "Readiness checklist", "Readiness"]],
+    prepare: [["readiness", "Readiness checklist", "Readiness"], ["questions", "Open questions"]],
     reference: [["dates", "Key dates", "Dates"], ["law", "What the law says", "The law"], ["terms", "Abbreviations", "Terms"], ["sources", "Sources we watch", "Sources"]],
   };
-  const ALIAS = {prepare:"questions", plan:"questions", reference:"dates", watch:"sources", glossary:"terms"};
+  const ALIAS = {prepare:"readiness", plan:"readiness", reference:"dates", watch:"sources", glossary:"terms"};
   const groupOf = t => Object.keys(GROUPS).find(g => GROUPS[g].some(([k]) => k === t));
   const app = document.getElementById("app");
   const tab = () => { const h = location.hash.slice(1); return V[h] ? h : ALIAS[h] || "updates"; };
