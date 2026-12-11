@@ -127,3 +127,6 @@ a.fig:hover b,a.fig:focus-visible b{text-decoration:underline;text-decoration-th
 a.fig:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .item.hl{background:var(--paper);box-shadow:inset 4px 0 0 var(--claret);padding-inline:14px}
 @media(max-width:600px){nav .full,.subnav .full{display:none}nav .short,.subnav .short{display:inline}nav .inner{gap:3px;padding-top:10px}nav a{padding:9px 11px 10px;font-size:14px}nav a[aria-current=page]{padding-top:12px}.subnav{gap:6px}.subnav a{font-size:14px;padding:6px 12px}}
+.upd{font-weight:700;font-size:13px;padding:0 7px;border-radius:4px;border:1px solid var(--claret);color:var(--claret)}
+.item p.fix{background:var(--paper);border-left:3px solid var(--claret);padding:6px 12px;font-size:15px}
+.fix b{color:var(--claret);font-weight:700}
