@@ -58,6 +58,14 @@ function init(D) {
     return m ? [w.slice(0, m.index), m[1].split(/\s*;\s*/).filter(Boolean)] : [w, []];
   };
   const isNew = r => isIso(r["Date"]) && daysTo(r["Date"]) <= 0 && daysTo(r["Date"]) >= -7;
+  // An "Update" cell may carry dated follow-ups: "... Later check (2026-12-11): newer fact."
+  // They are shown as separate notes so a reader sees what changed after the original report.
+  const splitChecks = (t = "") => {
+    const parts = t.split(/\s*Later check(?:\s*\((\d{4}-\d{2}-\d{2})\))?:\s*/);
+    const notes = [];
+    for (let i = 1; i < parts.length; i += 2) notes.push({date: parts[i] || "", text: parts[i + 1] || ""});
+    return [parts[0], notes];
+  };
 
   const qStatus = name => (D.questions.find(q => q["Open question"] === name) || {})["Status"] || "Open";
 
@@ -112,11 +120,13 @@ function init(D) {
     <p class="count">${rows.length} of ${updates.length} updates${newN ? `, ${newN} new this week` : ""}. ${checkedLine} <b>Act</b> means a funding notice, deadline, comment period or funding figure that needs a response.</p>
     <ol class="list">${rows.map(r => {
       const [why, steps] = splitWhy(r["Why it matters for practitioners"]);
+      const [text, checks] = splitChecks(r["Update"]);
       return `<li class="item">
       <div class="when">${fmt(r["Date"], {month:"short", day:"numeric"})}<small>${isIso(r["Date"]) ? pd(r["Date"]).getFullYear() : ""}</small></div>
       <div>
-        <div class="tags">${isNew(r) ? `<span class="new">New</span>` : ""}<span class="pri pri-${esc(r["Priority"].toLowerCase())}">${esc(r["Priority"])}</span><span>${esc(r["Level"])}</span><span>${esc(r["Category"])}</span></div>
-        <p>${ab(r["Update"])}</p>
+        <div class="tags">${isNew(r) ? `<span class="new">New</span>` : ""}${checks.length ? `<span class="upd">Updated</span>` : ""}<span class="pri pri-${esc(r["Priority"].toLowerCase())}">${esc(r["Priority"])}</span><span>${esc(r["Level"])}</span><span>${esc(r["Category"])}</span></div>
+        <p>${ab(text)}</p>
+        ${checks.map(c => `<p class="fix"><b>Later check${c.date ? ` \u00b7 ${fmt(c.date, {month:"short", day:"numeric"})}` : ""}:</b> ${ab(c.text)}</p>`).join("")}
         ${why ? `<p class="why"><b>For practitioners:</b> ${ab(why)}</p>` : ""}
         <p class="meta">Source: ${links(r["Source"], r["Source URL"])}${r["Open question affected"] ? ` · Affects: <a href="#questions">${esc(r["Open question affected"])}</a>` : ""}${steps.length ? ` · Readiness: ${stepLinks(steps)}` : ""}</p>
       </div></li>`;
@@ -159,7 +169,7 @@ function init(D) {
         <div class="cols"><div><h4>What Sec. 202 says</h4><p>${ab(r["What Sec. 202 says"])}</p></div>
         <div class="ready"><h4>What to have ready</h4><p>${ab(r["What to have ready"])}</p></div></div>
         ${r["Source"] || r["Source URL"] ? `<p class="meta">Source: ${links(r["Source"], r["Source URL"])}</p>` : ""}
-        ${rel.length ? `<details class="rel"><summary>Related updates (${rel.length})</summary><ul>${rel.map(u => `<li><b>${fmt(u["Date"])}</b> ${ab(u["Update"])}</li>`).join("")}</ul></details>` : ""}
+        ${rel.length ? `<details class="rel"><summary>Related updates (${rel.length})</summary><ul>${rel.map(u => `<li><b>${fmt(u["Date"])}</b> ${ab(splitChecks(u["Update"])[0])}</li>`).join("")}</ul></details>` : ""}
       </div></li>`;
     }).join("")}</ol>`;
   }
